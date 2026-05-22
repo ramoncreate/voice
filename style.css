@@ -1,7 +1,109 @@
 html, body {
   margin: 0;
   padding: 0;
+  background: #000;
+  overscroll-behavior: none;
 }
+
+body {
+  touch-action: none;
+}
+
 canvas {
   display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Vector word layer — sits over the canvas, blends with background colors */
+#word-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+}
+
+.letter {
+  font-family: 'Roboto Flex', Arial, sans-serif;
+  color: white;
+  mix-blend-mode: difference;
+  display: inline-block;
+  line-height: 1;
+  /* No CSS transition — updated every frame for tight audio sync */
+}
+
+/* Mic prompt — visual cue only, clicks pass through to canvas */
+.mic-prompt {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: lowercase;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.8s ease;
+}
+
+.mic-prompt.hidden {
+  opacity: 0;
+}
+
+/* Socials / description overlay — bottom-left */
+.overlay {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.overlay-desc {
+  margin: 0 0 0.4rem;
+  color: #fff;
+  font-family: monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  mix-blend-mode: difference;
+  opacity: 0.75;
+}
+
+.overlay-links {
+  display: flex;
+  gap: 1rem;
+}
+
+.overlay-links a {
+  pointer-events: auto;
+  color: #fff;
+  font-family: monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  mix-blend-mode: difference;
+  opacity: 0.75;
+  transition: opacity 0.2s;
+}
+
+.overlay-links a:hover,
+.overlay-links a:focus {
+  opacity: 1;
+  text-decoration: underline;
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-prompt,
+  .overlay-links a {
+    transition: none;
+  }
 }

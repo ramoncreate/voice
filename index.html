@@ -1,14 +1,52 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.8/lib/p5.js"></script>
-    <link rel="stylesheet" type="text/css" href="style.css">
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ramoncreate</title>
+    <meta name="description" content="An interactive piece by ramoncreate — speak to change it" />
 
+    <!-- Open Graph -->
+    <meta property="og:title" content="ramoncreate" />
+    <meta property="og:description" content="An interactive piece by ramoncreate — speak to change it" />
+    <meta property="og:image" content="og-image.png" />
+    <meta property="og:type" content="website" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@ramoncreate" />
+    <meta name="twitter:title" content="ramoncreate" />
+    <meta name="twitter:description" content="An interactive piece by ramoncreate — speak to change it" />
+    <meta name="twitter:image" content="og-image.png" />
+
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" type="text/css" href="style.css" />
   </head>
   <body>
     <main>
+      <div id="word-layer" aria-label="ramoncreate" role="img"></div>
+      <p class="mic-prompt hidden" id="micPrompt"></p>
+      <aside class="overlay">
+        <p class="overlay-desc">An interactive piece by ramoncreate — speak to change it</p>
+        <nav class="overlay-links">
+          <a href="https://instagram.com/ramoncreate" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://x.com/ramoncreate" target="_blank" rel="noopener">X</a>
+          <a href="mailto:hello@ramoncreate.com">Email</a>
+        </nav>
+      </aside>
     </main>
-    <script src="sketch.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.8/lib/p5.min.js" defer></script>
+    <script src="sketch.js" defer></script>
+    <noscript>
+      <p style="color:#fff;font-family:monospace;padding:2rem;">
+        ramoncreate — A sound-reactive interactive piece. JavaScript is required to run it.<br /><br />
+        <a href="https://instagram.com/ramoncreate" style="color:#fff;">Instagram</a> ·
+        <a href="https://x.com/ramoncreate" style="color:#fff;">X</a>
+      </p>
+    </noscript>
   </body>
 </html>

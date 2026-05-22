@@ -1,129 +1,163 @@
 let micLevel = 0;
 let audioContext, analyser, micStream;
-let palavra = 'ramoncreate';
+const palavra = 'ramoncreate';
 
-const BASE_SIZE     = 70;
 const VOL_THRESHOLD = 0.01;
-const MAX_JITTER    = 50;
-const MAX_SCALE     = 1.2;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let bgGradColors = [];
-let txtGradColors = [];
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  textFont('Arial');
-  textAlign(CENTER, CENTER);
   noStroke();
 
-  for (let i = 0; i < 4; i++) {
-    bgGradColors.push(randomColor());
-  }
-  txtGradColors = [randomColor(), randomColor()];
+  for (let i = 0; i < 4; i++) bgGradColors.push(randomColor());
+
+  setupLetters();
+  initMic(); // request mic as soon as the page loads
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
 }
 
 function draw() {
-  let vol = micLevel;
-  let speaking = vol > VOL_THRESHOLD;
+  const vol = micLevel;
+  const speaking = vol > VOL_THRESHOLD;
 
   if (speaking) {
     bgGradColors = [];
-    for (let i = 0; i < 4; i++) {
-      bgGradColors.push(randomColor());
-    }
-    txtGradColors = [randomColor(), randomColor()];
+    for (let i = 0; i < 4; i++) bgGradColors.push(randomColor());
   }
 
-  let ctx = drawingContext;
-  const meshCols = 30;
-  const meshRows = 30;
-  let t = frameCount * 0.01;
+  // Animated mesh-gradient background
+  const ctx = drawingContext;
+  const meshCols = 30, meshRows = 30;
+  const t = reducedMotion ? 0 : frameCount * 0.01;
   for (let j = 0; j < meshRows; j++) {
     for (let i = 0; i < meshCols; i++) {
-      let u = i / (meshCols - 1);
-      let v = j / (meshRows - 1);
-      let u2 = constrain(u + 0.1 * sin(TWO_PI * t + v * PI), 0, 1);
-      let v2 = constrain(v + 0.1 * sin(TWO_PI * t * 1.2 + u * PI), 0, 1);
-      let c00 = color(bgGradColors[0][0], bgGradColors[0][1], bgGradColors[0][2]);
-      let c10 = color(bgGradColors[1][0], bgGradColors[1][1], bgGradColors[1][2]);
-      let c11 = color(bgGradColors[2][0], bgGradColors[2][1], bgGradColors[2][2]);
-      let c01 = color(bgGradColors[3][0], bgGradColors[3][1], bgGradColors[3][2]);
-      let top    = lerpColor(c00, c10, u2);
-      let bottom = lerpColor(c01, c11, u2);
-      let col    = lerpColor(top, bottom, v2);
-      let r = floor(red(col)), g = floor(green(col)), b = floor(blue(col));
-      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      const u  = i / (meshCols - 1);
+      const v  = j / (meshRows - 1);
+      const u2 = constrain(u + 0.1 * sin(TWO_PI * t + v * PI), 0, 1);
+      const v2 = constrain(v + 0.1 * sin(TWO_PI * t * 1.2 + u * PI), 0, 1);
+      const c00 = color(bgGradColors[0][0], bgGradColors[0][1], bgGradColors[0][2]);
+      const c10 = color(bgGradColors[1][0], bgGradColors[1][1], bgGradColors[1][2]);
+      const c11 = color(bgGradColors[2][0], bgGradColors[2][1], bgGradColors[2][2]);
+      const c01 = color(bgGradColors[3][0], bgGradColors[3][1], bgGradColors[3][2]);
+      const col = lerpColor(lerpColor(c00, c10, u2), lerpColor(c01, c11, u2), v2);
+      ctx.fillStyle = `rgb(${red(col)|0},${green(col)|0},${blue(col)|0})`;
       ctx.fillRect(
-        i * (width  / meshCols),
-        j * (height / meshRows),
-        (width  / meshCols) + 1,
-        (height / meshRows) + 1
+        i * (width / meshCols),     j * (height / meshRows),
+        (width / meshCols) + 1,     (height / meshRows) + 1
       );
     }
   }
 
-  let size   = speaking
-               ? constrain(map(vol, 0, 0.2, 80, 200), 80, 200)
-               : BASE_SIZE;
-  let wScale = speaking
-               ? constrain(map(vol, 0, 0.2, 0.8, MAX_SCALE), 0.8, MAX_SCALE)
-               : 1;
-  let jitter = speaking
-               ? constrain(map(vol, 0, 0.2, 0, MAX_JITTER), 0, MAX_JITTER)
-               : 0;
+  updateLetters(vol);
+}
 
-  textSize(size);
-  textFont('Arial');
-  let txtGrad = ctx.createLinearGradient(0, 0, width, 0);
-  txtGrad.addColorStop(0, rgbStr(txtGradColors[0]));
-  txtGrad.addColorStop(1, rgbStr(txtGradColors[1]));
-  ctx.fillStyle = txtGrad;
-  ctx.font         = `${size}px Arial`;
-  ctx.textAlign    = 'center';
-  ctx.textBaseline = 'middle';
+// ── DOM letter setup ───────────────────────────────────────────────────────────
 
-  let totalW = 0;
-  for (let ch of palavra) totalW += textWidth(ch) * wScale;
-  let x = (width - totalW) / 2;
-  for (let ch of palavra) {
-    let lw = textWidth(ch) * wScale;
-    let dx = speaking ? random(-jitter, jitter) : 0;
-    let dy = speaking ? random(-jitter, jitter) : 0;
-    ctx.save();
-      ctx.translate(x + lw / 2 + dx, height / 2 + dy);
-      ctx.scale(wScale, 1);
-      ctx.fillText(ch, 0, 0);
-    ctx.restore();
-    x += lw;
+function setupLetters() {
+  const layer = document.getElementById('word-layer');
+  layer.innerHTML = '';
+  for (const ch of palavra) {
+    const span = document.createElement('span');
+    span.className = 'letter';
+    span.textContent = ch;
+    layer.appendChild(span);
   }
 }
 
-function touchStarted() { initMic(); }
-function mousePressed() { initMic(); }
+function updateLetters(vol) {
+  const letters = document.querySelectorAll('.letter');
+  const speaking = vol > VOL_THRESHOLD;
 
-function initMic() {
+  // Normalize to 0–1 then apply an exponential curve for dramatic acceleration
+  const rawT = speaking ? Math.min(vol / 0.18, 1) : 0;
+  const t    = rawT * rawT; // quadratic ease-in
+
+  // ── Variable-font axes ──────────────────────────────────
+  // At rest  → thin (100), condensed (wdth 25), small opsz (8)
+  // At peak  → black (900), expanded (wdth 151), large opsz (144)
+  const weight = 100 + 800 * t;
+  const wdth   = 25  + 126 * t;
+  const opsz   = 8   + 136 * t;
+
+  // ── Size: exponential growth ────────────────────────────
+  const fontSize = 65 + 260 * (t * t);   // 65 px → 325 px at peak
+
+  // ── Vertical stretch: letterforms distort upward ───────
+  // Doubles the exponent for an extra surge at high volumes
+  const stretchY = 1 + 3.5 * (t * t);   // 1× → 4.5× at peak
+
+  letters.forEach(el => {
+    const jitter = speaking ? (Math.random() - 0.5) * 34 * rawT : 0;
+    el.style.fontVariationSettings =
+      `'wght' ${weight.toFixed(0)}, 'wdth' ${wdth.toFixed(1)}, 'opsz' ${opsz.toFixed(1)}`;
+    el.style.fontSize  = fontSize.toFixed(1) + 'px';
+    el.style.transform = `translateY(${jitter.toFixed(1)}px) scaleY(${stretchY.toFixed(3)})`;
+  });
+}
+
+// ── Mic ───────────────────────────────────────────────────────────────────────
+
+// Fallback: on tap/click, resume a suspended AudioContext (needed on Safari and
+// after the browser has put the page to sleep).
+function mousePressed()  { resumeOrInit(); }
+function touchStarted()  { resumeOrInit(); }
+
+function resumeOrInit() {
+  if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+  else if (!audioContext) initMic();
+}
+
+async function initMic() {
   if (audioContext) return;
-  audioContext = new (window.AudioContext || window.webkitAudioContext)();
-  analyser = audioContext.createAnalyser();
-  analyser.fftSize = 256;
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-    micStream = stream;
+  try {
+    // Ask for mic immediately — the browser shows its own permission dialog.
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micStream   = stream;
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    analyser     = audioContext.createAnalyser();
+    analyser.fftSize = 256;
     audioContext.createMediaStreamSource(stream).connect(analyser);
+
+    // Try to start the context right away (works on Chrome after permission
+    // grant; may stay suspended on Safari until a tap which resumeOrInit handles).
+    if (audioContext.state === 'suspended') {
+      try { await audioContext.resume(); } catch (_) {}
+    }
+
+    const prompt = document.getElementById('micPrompt');
+    if (prompt) prompt.classList.add('hidden');
+
+    // Measure RMS amplitude each animation frame
     const buf = new Uint8Array(analyser.frequencyBinCount);
-    function tick() {
+    (function tick() {
       analyser.getByteTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += Math.abs(buf[i] - 128);
       micLevel = (sum / buf.length) / 128;
       requestAnimationFrame(tick);
+    })();
+
+  } catch {
+    // Mic blocked — the piece still animates without audio.
+    const prompt = document.getElementById('micPrompt');
+    if (prompt) {
+      prompt.textContent = 'tap to enable mic';
+      prompt.classList.remove('hidden');
     }
-    tick();
-  }).catch(() => {});
+  }
 }
 
+// ── Utilities ─────────────────────────────────────────────────────────────────
+
 function randomColor() {
-  return [floor(random(256)), floor(random(256)), floor(random(256))];
-}
-function rgbStr(c) {
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+  return [
+    Math.floor(Math.random() * 256),
+    Math.floor(Math.random() * 256),
+    Math.floor(Math.random() * 256),
+  ];
 }
